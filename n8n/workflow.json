@@ -1,0 +1,134 @@
+{
+  "name": "Apify facebook-reels-scraper (daily new reels of pages)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "17ef81d1-5352-4d77-b8c1-e4e74818169b",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lagenuina_agency~facebook-reels-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"profileUrls\": [\n    \"nasa\",\n    \"barilla\"\n  ],\n  \"maxReelsPerProfile\": 15,\n  \"onlyNew\": true,\n  \"monitorStoreName\": \"n8n-facebook-reels\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "d42ed5c6-d4a5-478d-ba4a-a5c5d30711a2",
+      "name": "Run Apify actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One row per new video; rows with `error` and empty runs are skipped (Google Sheets cells hold up to 50,000 characters).\nreturn $input.all().filter(({ json }) => json.videoUrl).map(({ json }) => ({ json: {\n  date: new Date().toISOString().slice(0, 10), page: json.creatorName, posted: json.publishedAt, url: json.videoUrl,\n  views: json.viewCount, reactions: json.reactionCount, comments: json.commentCount, shares: json.shareCount,\n  title: json.title, transcript: (json.transcript || '').slice(0, 49000),\n} }));"
+      },
+      "id": "1be506d8-6725-4c30-a1d3-e09945c77d2e",
+      "name": "Keep new reels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "f5188737-0eeb-4f07-bdca-a3b50287c67d",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Apify actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify actor": {
+      "main": [
+        [
+          {
+            "node": "Keep new reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep new reels": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

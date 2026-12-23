@@ -1,0 +1,10 @@
+{
+  "name": "facebook-reels-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Facebook Reels API in Python and JavaScript: search Facebook videos by keyword, newest reels of any page, views, reactions, MP4 links and transcript. n8n monitor workflow and MCP for AI agents.",
+  "license": "MIT",
+  "scripts": { "start": "node example.mjs" },
+  "dependencies": { "apify-client": "^2.25.0" }
+}
